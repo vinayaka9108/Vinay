@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Password Cracker (Demo)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;min-height:100vh}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:#f8f9fc;color:#111827;overflow-x:hidden}
+.layer{display:none;min-height:100vh}.layer.active{display:block}
+
+/* ══ CRACKER NAV ══ */
+.cr-nav{position:sticky;top:0;z-index:300;background:rgba(13,13,23,0.97);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.07);padding:0 32px;height:60px;display:flex;align-items:center;justify-content:space-between;}
+.cr-brand{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:15px;color:#fff;cursor:pointer;display:flex;align-items:center;gap:10px;}
+.demo-pill{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:9px;font-weight:700;padding:3px 8px;border-radius:20px;letter-spacing:1.5px;}
+.cr-links{display:flex;gap:2px;align-items:center}
+.cr-nb{background:none;border:none;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.3px;color:rgba(255,255,255,.45);cursor:pointer;padding:7px 13px;border-radius:6px;transition:all .15s;}
+.cr-nb:hover{background:rgba(255,255,255,.08);color:#fff}
+.cr-nb.active{background:rgba(99,102,241,.25);color:#a78bfa;border:1px solid rgba(167,139,250,.2)}
+.cv-open{background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;border:none;font-size:13px;font-weight:700;padding:9px 18px;border-radius:8px;cursor:pointer;transition:all .2s;margin-left:12px;display:flex;align-items:center;gap:7px;box-shadow:0 4px 14px rgba(99,102,241,.4);}
+.cv-open:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(99,102,241,.55)}
+
+/* ══ HOME ══ */
+.cr-home{max-width:1120px;margin:0 auto;padding:48px 32px}
+.hero{background:linear-gradient(135deg,#0d0d1a 0%,#1a1a2e 55%,#16213e 100%);border-radius:22px;padding:54px 60px;margin-bottom:40px;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;top:-80px;right:-60px;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle,rgba(99,102,241,.22) 0%,transparent 70%);}
+.hero::after{content:'';position:absolute;bottom:-100px;right:100px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(236,72,153,.14) 0%,transparent 70%);}
+.hero-tag{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;letter-spacing:3px;color:#6366f1;margin-bottom:18px;text-transform:uppercase;}
+.hero-h1{font-size:clamp(34px,4.5vw,60px);font-weight:800;line-height:1.1;margin-bottom:18px;letter-spacing:-1.5px;color:#fff;}
+.hero-h1 .hl{background:linear-gradient(135deg,#6366f1,#a78bfa,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero-desc{color:rgba(255,255,255,.5);font-size:16px;line-height:1.7;max-width:560px;margin-bottom:32px;}
+.hero-desc strong{color:rgba(255,255,255,.8)}
+.tgt-strip{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(8px);border-radius:10px;padding:11px 18px;font-family:'IBM Plex Mono',monospace;font-size:12px;}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.4)}70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}}
+.ts-label{color:rgba(255,255,255,.35);font-size:12px}.ts-meta{color:rgba(255,255,255,.25);font-size:12px}
+.ts-link{color:#a78bfa;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:3px;}
+.ts-link:hover{color:#c4b5fd}
+
+.sec-hd{display:flex;align-items:center;gap:12px;margin-bottom:22px;}
+.sec-hd-lbl{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#6366f1;white-space:nowrap;}
+.sec-hd-line{flex:1;height:1px;background:linear-gradient(90deg,#ddd6fe,transparent)}
+
+/* Attack cards */
+.atk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:18px;margin-bottom:42px;}
+.atk-card{background:#fff;border:1.5px solid #e8e8f4;border-radius:18px;padding:30px 26px;cursor:pointer;transition:all .22s;position:relative;overflow:hidden;}
+.atk-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;opacity:0;transition:opacity .22s;}
+.atk-card.red::before{background:linear-gradient(135deg,#ef4444,#f97316)}
+.atk-card.blue::before{background:linear-gradient(135deg,#3b82f6,#6366f1)}
+.atk-card.purple::before{background:linear-gradient(135deg,#8b5cf6,#ec4899)}
+.atk-card:hover{transform:translateY(-5px);box-shadow:0 20px 50px rgba(0,0,0,.1);}
+.atk-card:hover::before{opacity:1}
+.atk-ico{width:54px;height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:18px;}
+.atk-num{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#c0c0d8;margin-bottom:8px;}
+.atk-name{font-size:19px;font-weight:700;margin-bottom:8px;color:#111827;}
+.atk-desc{color:#6b7280;font-size:13.5px;line-height:1.6;margin-bottom:18px;}
+.atk-badge{font-size:11px;font-weight:700;padding:5px 12px;border-radius:20px;display:inline-block;}
+.red-badge{background:#fef2f2;color:#ef4444}.blue-badge{background:#eff6ff;color:#3b82f6}.purple-badge{background:#f5f3ff;color:#8b5cf6}
+
+/* Info cards — dark terminal */
+.info-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:34px;}
+@media(max-width:700px){.info-row{grid-template-columns:1fr}}
+.ic{background:#0d1117;border:1px solid #21262d;border-radius:18px;padding:26px 28px;position:relative;overflow:hidden;}
+.ic::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;}
+.green-ic::before{background:linear-gradient(90deg,#7ee787,#22c55e)}
+.blue-ic::before{background:linear-gradient(90deg,#79c0ff,#3b82f6)}
+.ic-hdr{display:flex;align-items:center;gap:9px;margin-bottom:16px;}
+.ic-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.green-dot{background:#7ee787}.blue-dot{background:#79c0ff}
+.ic-ttl{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;}
+.green-ttl{color:#7ee787}.blue-ttl{color:#79c0ff}
+.ic-sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#484f58;margin-bottom:14px;line-height:1.5;}
+.ic-note{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#6366f1;margin-top:10px;padding-top:10px;border-top:1px solid #21262d;}
+.db-list{list-style:none;}
+.db-list li{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #161b22;font-family:'IBM Plex Mono',monospace;font-size:12px;}
+.db-list li:last-child{border-bottom:none}
+.db-u{color:#79c0ff;}
+.db-p{color:#7ee787;background:#0a1f0a;border:1px solid #1a3a1a;padding:2px 10px;border-radius:5px;font-weight:600;letter-spacing:.4px;}
+.step-list{list-style:none;}
+.step-list li{display:flex;gap:13px;padding:10px 0;border-bottom:1px solid #161b22;font-family:'IBM Plex Mono',monospace;font-size:12px;align-items:flex-start;}
+.step-list li:last-child{border-bottom:none}
+.snum{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0;margin-top:1px;}
+.stxt{line-height:1.55;color:#b0bec8;}.stxt b{color:#e2e8f0;}
+.loading-targets{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6b7280;padding:12px;text-align:center;}
+.disc{background:#0d1117;border:1px solid #5a3a00;border-radius:14px;padding:16px 22px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#d4a04a;line-height:1.6;display:flex;gap:10px;align-items:flex-start;}
+.disc strong{color:#f59e0b}
+
+/* ══ ATTACK PAGES ══ */
+.atk-pg{max-width:1060px;margin:0 auto;padding:40px 32px}
+.wide-pg{max-width:1100px}
+.pg-back{display:inline-flex;align-items:center;gap:6px;background:none;border:1.5px solid #e5e7eb;color:#6b7280;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;padding:8px 16px;border-radius:8px;cursor:pointer;margin-bottom:28px;transition:all .15s;}
+.pg-back:hover{border-color:#6366f1;color:#6366f1}
+.pg-hdr{margin-bottom:28px}.pg-hdr h1{font-size:28px;font-weight:800;letter-spacing:-.5px;margin-bottom:5px;}
+.pg-hdr p{color:#6b7280;font-size:14px;}
+.two-col{display:grid;grid-template-columns:330px 1fr;gap:22px;}
+.sql-cols{grid-template-columns:310px 1fr}
+@media(max-width:800px){.two-col,.sql-cols{grid-template-columns:1fr}}
+
+/* Panel */
+.panel{background:#fff;border:1.5px solid #e8e8f4;border-radius:14px;padding:22px 24px;margin-bottom:20px;}
+.phdr{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#9ca3af;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;gap:8px;}
+.phdr-dot{width:7px;height:7px;border-radius:50%;}
+.red-ph .phdr-dot{background:#ef4444}.blue-ph .phdr-dot{background:#3b82f6}
+.purple-ph .phdr-dot{background:#8b5cf6}.yellow-ph .phdr-dot{background:#e3b341}
+.green-ph .phdr-dot{background:#7ee787}
+
+/* Target items */
+.tgt-item{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border:1.5px solid #f3f4f6;border-radius:10px;cursor:pointer;transition:all .15s;margin-bottom:7px;background:#fafafa;}
+.tgt-item:hover{border-color:#6366f1;background:#f5f3ff;}
+.tgt-item.sel{border-color:#6366f1;background:#f5f3ff;box-shadow:0 0 0 3px rgba(99,102,241,.1);}
+.tgt-item.new-user{border-color:#dcfce7;background:#f0fdf4;}
+.tgt-item.new-user:hover{border-color:#22c55e;background:#dcfce7}
+.tgt-item.new-user.sel{border-color:#22c55e;background:#dcfce7;box-shadow:0 0 0 3px rgba(34,197,94,.15)}
+.tgt-name{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;color:#111827;}
+.tgt-meta{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#9ca3af;margin-top:2px;}
+.tgt-badge-new{font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;background:#dcfce7;color:#16a34a;font-family:'IBM Plex Mono',monospace;margin-left:5px;}
+.tgt-pill{font-size:10px;font-weight:700;padding:3px 9px;border-radius:6px;background:#ede9fe;color:#6366f1;font-family:'IBM Plex Mono',monospace;}
+.tgt-item.sel .tgt-pill{background:#6366f1;color:#fff;}
+.tgt-item.new-user .tgt-pill{background:#dcfce7;color:#16a34a}
+.tgt-item.new-user.sel .tgt-pill{background:#22c55e;color:#fff}
+
+/* Launch button */
+.lbtn{width:100%;padding:13px;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;margin-top:6px;color:#fff;}
+.red-btn{background:linear-gradient(135deg,#ef4444,#f97316);box-shadow:0 4px 14px rgba(239,68,68,.3);}
+.red-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(239,68,68,.45)}
+.blue-btn{background:linear-gradient(135deg,#3b82f6,#6366f1);box-shadow:0 4px 14px rgba(59,130,246,.3);}
+.blue-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(59,130,246,.45)}
+.purple-btn{background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 4px 14px rgba(139,92,246,.3);}
+.purple-btn:hover{transform:translateY(-1px)}
+.lbtn:disabled{background:#e5e7eb!important;color:#9ca3af!important;box-shadow:none!important;cursor:not-allowed;transform:none!important;}
+.lbtn.running{background:linear-gradient(135deg,#dc2626,#ef4444)!important;box-shadow:0 4px 14px rgba(220,38,38,.35)!important;}
+
+/* Console */
+.con{background:#0d1117;border:1px solid #21262d;border-radius:10px;padding:16px 18px;height:295px;overflow-y:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.9;margin-bottom:14px;}
+.con::-webkit-scrollbar{width:4px}.con::-webkit-scrollbar-thumb{background:#30363d;border-radius:2px}
+.cl-g{color:#7ee787}.cl-y{color:#e3b341}.cl-r{color:#f85149}.cl-c{color:#79c0ff}.cl-p{color:#d2a8ff}.cl-d{color:#30363d}.cl-w{color:#e6edf3}
+
+/* Progress */
+.prog{margin-bottom:14px}
+.prog-meta{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6b7280;margin-bottom:6px;}
+.prog-bar{height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;transition:width .08s;width:0%;background:linear-gradient(90deg,#6366f1,#8b5cf6);}
+.blue-fill{background:linear-gradient(90deg,#3b82f6,#6366f1)!important}
+
+/* Result */
+.res-box{padding:12px 16px;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;margin-bottom:14px;display:none;}
+.rok{background:#0a1f0a;border:1px solid #1a5a1a;color:#7ee787;}
+.rfail{background:#1a0a0a;border:1px solid #5a1a1a;color:#f85149;}
+
+/* Lesson */
+.les-box{background:#0d1117;border:1px solid #21262d;border-top:3px solid #6366f1;border-radius:10px;padding:18px 20px;margin-top:6px;display:none;}
+.blue-les{border-top-color:#3b82f6}.purple-les{border-top-color:#8b5cf6}
+.les-box h4{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#a78bfa;margin-bottom:12px;}
+.les-box ul{list-style:none;}
+.les-box li{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#8b949e;padding:6px 0 6px 18px;position:relative;border-bottom:1px solid #161b22;line-height:1.6;}
+.les-box li:last-child{border-bottom:none}
+.les-box li::before{content:'▸';position:absolute;left:0;color:#6366f1;}
+
+/* Fields */
+.fld{margin-bottom:14px}
+.fld label{font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:5px;}
+.cr-in{width:100%;padding:10px 13px;border:1.5px solid #e5e7eb;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:#111827;background:#fff;outline:none;transition:all .15s;}
+.cr-in:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+
+/* SQL */
+.sql-box{background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:14px 16px;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:2.1;margin-bottom:14px;}
+.sk{color:#79c0ff}.ss{color:#7ee787}.si{color:#f85149;font-weight:700}.sn{color:#e3b341}
+.pb{display:block;width:100%;text-align:left;background:#0d1117;border:1px solid #21262d;border-radius:6px;padding:8px 12px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#e3b341;cursor:pointer;margin-bottom:5px;transition:all .15s;}
+.pb:hover{border-color:#e3b341;background:#1a150a}
+.vb{display:block;width:100%;text-align:left;background:#0d1117;border:1px solid #21262d;border-radius:6px;padding:7px 12px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#7ee787;cursor:pointer;margin-bottom:5px;transition:all .15s;}
+.vb:hover{border-color:#7ee787;background:#0a1f0a}
+.ref-box{background:#0d1117;border:1px solid #21262d;border-radius:10px;padding:16px 18px;margin-bottom:14px;}
+.ref-ttl{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#6366f1;margin-bottom:12px;}
+.ref-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #161b22;font-family:'IBM Plex Mono',monospace;font-size:12px;}
+.ref-row:last-child{border-bottom:none}.ref-lbl{color:#8b949e}
+.ref-val{font-weight:700;font-family:'IBM Plex Mono',monospace;font-size:12px;}
+.green-val{color:#7ee787}.yellow-val{color:#e3b341}.red-val{color:#f85149}
+
+/* ══ LESSONS PAGE ══ */
+.les-pg{max-width:1060px;margin:0 auto;padding:40px 32px;}
+.les-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;}
+.les-tab{background:#fff;border:1.5px solid #e5e7eb;font-size:13px;font-weight:600;color:#6b7280;padding:9px 18px;border-radius:8px;cursor:pointer;transition:all .15s;}
+.les-tab.active{color:#fff;}
+.les-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:16px;margin-bottom:28px;}
+.les-card{background:#fff;border:1.5px solid #e8e8f4;border-radius:12px;padding:22px;border-left:4px solid var(--lc,#6366f1);}
+.lc-n{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#c0c0d0;margin-bottom:8px;}
+.lc-t{font-size:15px;font-weight:700;margin-bottom:7px;color:#111827;}
+.lc-b{color:#6b7280;font-size:13px;line-height:1.65;}
+.st-wrap{background:#fff;border:1.5px solid #e8e8f4;border-radius:14px;padding:26px 28px;}
+.st-wrap h3{font-size:17px;font-weight:700;margin-bottom:18px;}
+.st-in{width:100%;padding:12px 14px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:14px;color:#111827;outline:none;transition:all .15s;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:14px;}
+.st-in:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.st-bar{display:flex;gap:4px;margin-bottom:8px;}
+.st-seg{flex:1;height:6px;border-radius:3px;background:#f3f4f6;transition:background .3s;}
+.st-lbl{font-size:14px;font-weight:600;margin-bottom:10px;color:#c0c0d0}
+.st-bdg{display:flex;flex-wrap:wrap;gap:7px;}
+.st-badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;}
+
+/* ══ CLOUD DATA STORAGE ══ */
+#lyr-cv{background:#f0f4ff}
+.cv-bar{background:#fff;border-bottom:1px solid #e2e8f0;padding:0 32px;height:58px;position:sticky;top:0;z-index:300;display:flex;align-items:center;justify-content:space-between;}
+.cv-bar-l{display:flex;align-items:center;gap:16px;}
+.cv-back{background:none;border:1px solid #e2e8f0;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;color:#64748b;padding:7px 13px;border-radius:6px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px;}
+.cv-back:hover{border-color:#3b82f6;color:#3b82f6}
+.cv-logo{font-size:17px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:9px;letter-spacing:-.5px;}
+.cv-logo-ico{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#3b82f6,#6366f1);display:flex;align-items:center;justify-content:center;font-size:15px;}
+.cv-bar-r{display:flex;align-items:center;gap:10px;}
+.cv-chip{background:#eff6ff;border:1px solid #bfdbfe;border-radius:20px;padding:5px 14px;font-size:13px;font-weight:600;color:#2563eb;display:flex;align-items:center;gap:6px;}
+.cv-so{background:none;border:1px solid #fecaca;color:#ef4444;font-size:12px;font-weight:600;padding:6px 13px;border-radius:6px;cursor:pointer;transition:all .15s;}
+.cv-so:hover{background:#fef2f2}
+
+/* ── SPLIT SCREEN AUTH LAYOUT (FIX) ── */
+.cv-split{display:grid;grid-template-columns:1fr 1fr;min-height:calc(100vh - 58px);}
+@media(max-width:768px){.cv-split{grid-template-columns:1fr}}
+.cv-split-left{
+  background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 50%,#1e3a5f 100%);
+  display:flex;align-items:center;justify-content:center;padding:60px 52px;
+  position:relative;overflow:hidden;
+}
+.cv-split-left::before{content:'';position:absolute;top:-100px;right:-80px;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(99,102,241,.2) 0%,transparent 70%);}
+.cv-split-left::after{content:'';position:absolute;bottom:-80px;left:-60px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(59,130,246,.15) 0%,transparent 70%);}
+.cv-split-brand{position:relative;z-index:1;max-width:400px;}
+.cv-big-ico{font-size:56px;margin-bottom:20px;}
+.cv-split-brand h2{font-size:32px;font-weight:800;color:#fff;letter-spacing:-.5px;margin-bottom:12px;}
+.cv-split-brand p{color:rgba(255,255,255,.5);font-size:15px;line-height:1.65;margin-bottom:30px;}
+.cv-features{display:flex;flex-direction:column;gap:14px;}
+.cv-feat{display:flex;align-items:center;gap:12px;font-size:14px;color:rgba(255,255,255,.65);}
+.cv-feat span:first-child{font-size:18px;width:28px;flex-shrink:0;}
+@media(max-width:768px){.cv-split-left{display:none}}
+.cv-split-right{display:flex;align-items:center;justify-content:center;padding:60px 40px;background:#f8faff;}
+
+/* Auth card */
+.cv-acard{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:40px 42px;width:100%;max-width:400px;box-shadow:0 8px 40px rgba(59,130,246,.1);}
+.cv-acard .alg{width:48px;height:48px;border-radius:13px;background:linear-gradient(135deg,#3b82f6,#6366f1);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:20px;}
+.cv-ah{font-size:22px;font-weight:800;margin-bottom:4px;letter-spacing:-.5px;}
+.cv-as{color:#64748b;font-size:14px;margin-bottom:24px;}
+.cv-f{margin-bottom:14px;}
+.cv-f label{font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:5px;}
+.cv-fi{width:100%;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:9px;font-size:14px;color:#0f172a;background:#fff;outline:none;font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s;}
+.cv-fi:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+.cv-btn{width:100%;padding:12px;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;font-family:'Plus Jakarta Sans',sans-serif;margin-top:4px;box-shadow:0 4px 14px rgba(59,130,246,.25);}
+.cv-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(59,130,246,.4)}
+.cv-btn:disabled{background:#e5e7eb;color:#9ca3af;box-shadow:none;cursor:not-allowed;transform:none}
+.cv-sw{text-align:center;margin-top:14px;font-size:13px;color:#64748b;}
+.cv-sw a{color:#3b82f6;cursor:pointer;font-weight:600;}
+.cv-hint{margin-top:16px;background:#f8faff;border:1px solid #dce8ff;border-radius:7px;padding:10px 13px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#64748b;line-height:1.55;}
+.cv-hint strong{color:#3b82f6}
+.cv-err{background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;font-size:13px;color:#dc2626;margin-bottom:14px;display:none;}
+.cv-ok{background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:10px 14px;font-size:13px;color:#16a34a;margin-bottom:14px;display:none;}
+
+/* Dashboard */
+.cv-dash{max-width:1000px;margin:0 auto;padding:36px 32px;}
+.cv-dh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px;flex-wrap:wrap;gap:14px;}
+.cv-dh h1{font-size:24px;font-weight:800;letter-spacing:-.5px;margin-bottom:3px;}
+.cv-dh p{color:#64748b;font-size:14px;}
+.cv-upbtn{background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;border:none;font-size:13px;font-weight:700;padding:11px 22px;border-radius:9px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:7px;box-shadow:0 4px 14px rgba(59,130,246,.3);}
+.cv-upbtn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(59,130,246,.45)}
+.cv-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px;}
+.cv-stat{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px 20px;border-top:3px solid #e2e8f0;}
+.blue-stat{border-top-color:#3b82f6}.purple-stat{border-top-color:#6366f1}.green-stat{border-top-color:#22c55e}
+.cv-sv{font-size:26px;font-weight:800;letter-spacing:-1px;margin-bottom:3px;color:#111827;}
+.blue-stat .cv-sv{color:#3b82f6}.purple-stat .cv-sv{color:#6366f1}
+.cv-sl{font-size:12px;color:#64748b;font-weight:600;}
+.cv-fc{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;}
+.cv-fch{padding:16px 24px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;}
+.cv-fch h2{font-size:15px;font-weight:700;}
+.cv-fc-count{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#94a3b8;}
+.cv-tbl{width:100%;border-collapse:collapse;}
+.cv-tbl th{text-align:left;padding:10px 24px;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#94a3b8;background:#f8faff;border-bottom:1px solid #f1f5f9;}
+.cv-tbl td{padding:13px 24px;border-bottom:1px solid #f8faff;font-size:13px;color:#374151;}
+.cv-tbl tr:last-child td{border-bottom:none}
+.cv-tbl tr:hover td{background:#f8faff}
+.cv-fn{font-weight:600;color:#0f172a;}
+.cv-fs{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#64748b;}
+.cv-fd{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#94a3b8;}
+.cv-acts{display:flex;gap:7px;}
+.cv-act{background:none;border:1px solid #e2e8f0;border-radius:6px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;}
+.cv-act.dl{color:#3b82f6;border-color:#bfdbfe}.cv-act.dl:hover{background:#eff6ff}
+.cv-act.del{color:#ef4444;border-color:#fecaca}.cv-act.del:hover{background:#fef2f2}
+.cv-empty{text-align:center;padding:60px 20px;color:#94a3b8;}
+.cv-ei{font-size:48px;margin-bottom:12px;}
+
+/* Modal */
+.mod-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);}
+.mod-ov.open{display:flex}
+.mod-card{background:#fff;border-radius:20px;padding:36px 40px;width:100%;max-width:460px;box-shadow:0 24px 80px rgba(0,0,0,.2);}
+.mod-card h2{font-size:20px;font-weight:800;margin-bottom:4px;}
+.mod-card p{color:#64748b;font-size:14px;margin-bottom:22px;}
+.dz{border:2px dashed #bfdbfe;border-radius:12px;padding:34px;text-align:center;cursor:pointer;transition:all .18s;background:#f8faff;margin-bottom:16px;}
+.dz:hover,.dz.active{border-color:#3b82f6;background:#eff6ff}
+.dz-i{font-size:36px;margin-bottom:8px;}
+.dz p{font-size:13px;color:#64748b;}.dz strong{color:#3b82f6}
+.mod-fn{width:100%;padding:10px 13px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:13px;margin-bottom:14px;outline:none;font-family:'Plus Jakarta Sans',sans-serif;color:#0f172a;}
+.mod-fn:focus{border-color:#3b82f6}
+.mod-btns{display:flex;gap:10px;justify-content:flex-end;}
+.btn-c{background:none;border:1.5px solid #e2e8f0;border-radius:7px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;color:#64748b;transition:all .15s;}
+.btn-c:hover{border-color:#94a3b8}
+.btn-u{background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;border:none;border-radius:7px;padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;}
+.btn-u:hover{opacity:.9}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:#0f172a;color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:600;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none;max-width:320px;}
+.toast.show{transform:translateY(0);opacity:1}
+
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════ PASSWORD CRACKER (DEMO) ══════════════════════ -->
+<div id="lyr-cr" class="layer active">
+  <nav class="cr-nav">
+    <div class="cr-brand" onclick="crGo('home')">Password Cracker <span class="demo-pill">DEMO</span></div>
+    <div class="cr-links">
+      <button class="cr-nb active" id="nb-home"    onclick="crGo('home')">Home</button>
+      <button class="cr-nb"        id="nb-dict"    onclick="crGo('dict')">Dictionary</button>
+      <button class="cr-nb"        id="nb-brute"   onclick="crGo('brute')">Brute Force</button>
+      <button class="cr-nb"        id="nb-sqli"    onclick="crGo('sqli')">SQL Inject</button>
+      <button class="cr-nb"        id="nb-lessons" onclick="crGo('lessons')">Lessons</button>
+      <button class="cv-open" onclick="openCV()">☁️ Cloud Data Storage</button>
+    </div>
+  </nav>
+
+  <!-- HOME -->
+  <div id="crp-home" class="layer active">
+    <div class="cr-home">
+      <div class="hero">
+        <div class="hero-tag">// Educational Cybersecurity Platform</div>
+        <h1 class="hero-h1">Master Password<br/><span class="hl">Attack Techniques</span></h1>
+        <p class="hero-desc">Perform real-world credential attacks against <strong>Cloud Data Storage</strong> — a live demo cloud service. Register an account, upload files, then attack it from here to see exactly how breaches happen.</p>
+        <div class="tgt-strip">
+          <span class="live-dot"></span>
+          <span class="ts-label">target:</span>
+          <span class="ts-link" onclick="openCV()">Cloud Data Storage</span>
+          <span class="ts-meta">— database active</span>
+        </div>
+      </div>
+
+      <div class="sec-hd"><span class="sec-hd-lbl">Attack Modules</span><span class="sec-hd-line"></span></div>
+      <div class="atk-grid">
+        <div class="atk-card red" onclick="crGo('dict')">
+          <div class="atk-ico" style="background:#fef2f2">📖</div>
+          <div class="atk-num">MODULE 01</div>
+          <div class="atk-name">Dictionary Attack</div>
+          <div class="atk-desc">Test a wordlist of 30 common passwords against any Cloud Storage account. Fastest, most realistic attack.</div>
+          <span class="atk-badge red-badge">⚡ High Success Rate</span>
+        </div>
+        <div class="atk-card blue" onclick="crGo('brute')">
+          <div class="atk-ico" style="background:#eff6ff">⚙️</div>
+          <div class="atk-num">MODULE 02</div>
+          <div class="atk-name">Brute Force</div>
+          <div class="atk-desc">Enumerate every possible character combination until the target password is found. Systematic and exhaustive.</div>
+          <span class="atk-badge blue-badge">🔄 Systematic Sweep</span>
+        </div>
+        <div class="atk-card purple" onclick="crGo('sqli')">
+          <div class="atk-ico" style="background:#f5f3ff">💉</div>
+          <div class="atk-num">MODULE 03</div>
+          <div class="atk-name">SQL Injection</div>
+          <div class="atk-desc">Bypass Cloud Storage login entirely — no password needed. Uses malicious SQL payloads to hijack auth.</div>
+          <span class="atk-badge purple-badge">🚫 Auth Bypass</span>
+        </div>
+      </div>
+
+      <div class="sec-hd"><span class="sec-hd-lbl">System Info</span><span class="sec-hd-line"></span></div>
+      <div class="info-row">
+        <div class="ic green-ic">
+          <div class="ic-hdr"><span class="ic-dot green-dot"></span><span class="ic-ttl green-ttl">Pre-loaded Demo Accounts</span></div>
+          <div class="ic-sub">[ db: cloudstorage.demo ] — valid targets for all attack modules. Register your own account too!</div>
+          <ul class="db-list" id="home-accounts-list">
+            <li><span class="db-u">alice</span>   <span class="db-p">password123</span></li>
+            <li><span class="db-u">bob</span>     <span class="db-p">qwerty</span></li>
+            <li><span class="db-u">charlie</span> <span class="db-p">123456</span></li>
+            <li><span class="db-u">diana</span>   <span class="db-p">letmein</span></li>
+            <li><span class="db-u">admin</span>   <span class="db-p">admin</span></li>
+          </ul>
+          <div class="ic-note">+ any accounts you register in Cloud Data Storage</div>
+        </div>
+        <div class="ic blue-ic">
+          <div class="ic-hdr"><span class="ic-dot blue-dot"></span><span class="ic-ttl blue-ttl">How to Use This Lab</span></div>
+          <ul class="step-list">
+            <li><span class="snum">1</span><span class="stxt">Click <b>☁️ Cloud Data Storage</b> above and register your own account</span></li>
+            <li><span class="snum">2</span><span class="stxt">Upload files and explore the dashboard — it's a <b>real working demo app</b></span></li>
+            <li><span class="snum">3</span><span class="stxt">Come back and try to <b>crack your own password</b> using Dictionary Attack</span></li>
+            <li><span class="snum">4</span><span class="stxt">Read the <b>security lesson</b> after each attack to learn how to defend</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="disc">
+        <span>⚠</span>
+        <span><strong>Educational Use Only.</strong> All attacks target this demo application only. No real systems are targeted. All data is stored in SQLite locally on the server.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DICTIONARY -->
+  <div id="crp-dict" class="layer">
+    <div class="atk-pg">
+      <button class="pg-back" onclick="crGo('home')">← Back to Home</button>
+      <div class="pg-hdr"><h1>📖 Dictionary Attack</h1><p>Tests 30 common passwords against a Cloud Data Storage account — including accounts you create</p></div>
+      <div class="two-col">
+        <div>
+          <div class="panel">
+            <div class="phdr red-ph"><span class="phdr-dot" style="background:#ef4444"></span>Target Account</div>
+            <div id="d-tgts"><div class="loading-targets">Loading accounts…</div></div>
+            <button class="lbtn red-btn" id="d-btn" onclick="runDict()" style="margin-top:8px">▶ Launch Dictionary Attack</button>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="phdr"><span class="phdr-dot"></span>Attack Console</div>
+            <div class="res-box" id="d-res"></div>
+            <div class="prog"><div class="prog-meta"><span id="d-pl">Ready to launch</span><span id="d-pp">0%</span></div><div class="prog-bar"><div class="prog-fill" id="d-pf"></div></div></div>
+            <div class="con" id="d-con"><span class="cl-d">// Select a target and click Launch</span></div>
+            <div class="les-box" id="d-les">
+              <h4>// Why Dictionary Attacks Work</h4>
+              <ul>
+                <li>Over 80% of breaches involve passwords found in common wordlists. Weak passwords are the leading cause of account takeovers.</li>
+                <li>Offline attacks against stolen hashes can test billions of dictionary entries per second using GPU clusters.</li>
+                <li>A password manager generates random 20+ character passwords — impossible to appear in any known wordlist.</li>
+                <li>Account lockout after 5–10 attempts completely neutralises online dictionary attacks.</li>
+                <li>MFA renders any cracked password useless — a stolen credential alone cannot grant access.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BRUTE FORCE -->
+  <div id="crp-brute" class="layer">
+    <div class="atk-pg">
+      <button class="pg-back" onclick="crGo('home')">← Back to Home</button>
+      <div class="pg-hdr"><h1>⚙️ Brute Force Attack</h1><p>Exhaustively tries every character combination — enter your own password to see how quickly it gets cracked</p></div>
+      <div class="two-col">
+        <div>
+          <div class="panel">
+            <div class="phdr blue-ph"><span class="phdr-dot" style="background:#3b82f6"></span>Configuration</div>
+            <div class="fld"><label>Target Password (max 4 chars · a–z · 0–9)</label><input class="cr-in" id="b-tgt" maxlength="4" value="abc" placeholder="e.g. ab3"/></div>
+            <div class="ref-box">
+              <div class="ref-ttl">Time-to-Crack Reference</div>
+              <div class="ref-row"><span class="ref-lbl">4 characters</span><span class="ref-val green-val">Seconds</span></div>
+              <div class="ref-row"><span class="ref-lbl">6 characters</span><span class="ref-val yellow-val">Minutes – Hours</span></div>
+              <div class="ref-row"><span class="ref-lbl">8 characters</span><span class="ref-val red-val">Days – Weeks</span></div>
+              <div class="ref-row"><span class="ref-lbl">12 characters</span><span class="ref-val red-val">Centuries</span></div>
+            </div>
+            <button class="lbtn blue-btn" id="b-btn" onclick="runBrute()">▶ Launch Brute Force</button>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="phdr blue-ph"><span class="phdr-dot" style="background:#3b82f6"></span>Attack Console</div>
+            <div class="res-box" id="b-res"></div>
+            <div class="prog"><div class="prog-meta"><span id="b-pl">Ready to launch</span><span id="b-pp">0%</span></div><div class="prog-bar"><div class="prog-fill blue-fill" id="b-pf"></div></div></div>
+            <div class="con" id="b-con"><span class="cl-d">// Enter target password above and click Launch</span></div>
+            <div class="les-box blue-les" id="b-les">
+              <h4 style="color:#79c0ff">// Defending Against Brute Force</h4>
+              <ul>
+                <li>Every extra character multiplies combinations exponentially. A 12-char password takes centuries with any hardware.</li>
+                <li>Mix uppercase, lowercase, digits, and symbols to expand the search space from millions to quadrillions.</li>
+                <li>bcrypt and Argon2 are slow by design — each guess costs ~100ms, turning fast attacks impossibly slow.</li>
+                <li>Progressive CAPTCHA and exponential back-off stop online brute force without impacting any legitimate users.</li>
+                <li>Passkeys (FIDO2) replace passwords entirely — there is literally nothing left to brute force.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SQL INJECTION -->
+  <div id="crp-sqli" class="layer">
+    <div class="atk-pg wide-pg">
+      <button class="pg-back" onclick="crGo('home')">← Back to Home</button>
+      <div class="pg-hdr"><h1>💉 SQL Injection</h1><p>Bypass Cloud Data Storage login — no valid password needed</p></div>
+      <div class="two-col sql-cols">
+        <div>
+          <div class="panel">
+            <div class="phdr purple-ph"><span class="phdr-dot" style="background:#8b5cf6"></span>Login Simulator</div>
+            <div class="fld"><label>Username</label><input class="cr-in" id="sq-u" oninput="sqPrev()" placeholder="username"/></div>
+            <div class="fld"><label>Password / Payload</label><input class="cr-in" id="sq-p" oninput="sqPrev()" placeholder="password or SQL payload"/></div>
+            <button class="lbtn purple-btn" onclick="sqLogin()">▶ Submit Login</button>
+          </div>
+          <div class="panel">
+            <div class="phdr yellow-ph"><span class="phdr-dot" style="background:#e3b341"></span>Injection Payloads</div>
+            <button class="pb" onclick="sqSet('admin',&quot;' OR '1'='1&quot;)">' OR '1'='1</button>
+            <button class="pb" onclick="sqSet(&quot;admin'--&quot;,'x')">admin'-- &nbsp;(comment bypass)</button>
+            <button class="pb" onclick="sqSet('admin',&quot;' OR 1=1--&quot;)">' OR 1=1--</button>
+            <button class="pb" onclick="sqSet('admin',&quot;' OR 'x'='x&quot;)">' OR 'x'='x</button>
+          </div>
+          <div class="panel">
+            <div class="phdr green-ph"><span class="phdr-dot" style="background:#7ee787"></span>Valid Accounts</div>
+            <button class="vb" onclick="sqSet('alice','password123')">alice / password123</button>
+            <button class="vb" onclick="sqSet('bob','qwerty')">bob / qwerty</button>
+            <button class="vb" onclick="sqSet('admin','admin')">admin / admin</button>
+          </div>
+        </div>
+        <div>
+          <div class="panel">
+            <div class="phdr purple-ph"><span class="phdr-dot" style="background:#8b5cf6"></span>Live Query Preview</div>
+            <div class="sql-box">
+              <span class="sk">SELECT</span> * <span class="sk">FROM</span> users<br/>
+              <span class="sk">WHERE</span> username = <span class="sn" id="sq-qu">'...'</span><br/>
+              <span class="sk">AND</span>&nbsp;&nbsp; password = <span class="sn" id="sq-qp">'...'</span>
+            </div>
+            <div class="phdr" style="margin-top:4px"><span class="phdr-dot"></span>Execution Log</div>
+            <div class="res-box" id="sq-res"></div>
+            <div class="con" id="sq-con" style="height:240px"><span class="cl-d">// Enter credentials or select a payload above</span></div>
+            <div class="les-box purple-les" id="sq-les">
+              <h4 style="color:#d2a8ff">// Preventing SQL Injection</h4>
+              <ul>
+                <li>Parameterised queries are the definitive fix — user input is always passed as data, never as SQL syntax.</li>
+                <li>Input validation and character whitelisting block dangerous characters before they reach the database.</li>
+                <li>A WAF detects and blocks known injection patterns at the network edge as an additional layer.</li>
+                <li>Least-privilege DB accounts limit the damage even when an injection attack partially succeeds.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LESSONS -->
+  <div id="crp-lessons" class="layer">
+    <div class="les-pg">
+      <button class="pg-back" onclick="crGo('home')">← Back to Home</button>
+      <div class="pg-hdr"><h1>🔐 Security Lessons</h1><p>Reference guides and a live password strength analyser</p></div>
+      <div class="les-tabs" id="les-tabs"></div>
+      <div class="les-grid" id="les-grid"></div>
+      <div class="st-wrap">
+        <h3>🔑 Password Strength Analyser</h3>
+        <input class="st-in" id="st-in" placeholder="Type any password to analyse its strength…" oninput="stUpd()"/>
+        <div class="st-bar"><div class="st-seg" id="ss0"></div><div class="st-seg" id="ss1"></div><div class="st-seg" id="ss2"></div><div class="st-seg" id="ss3"></div><div class="st-seg" id="ss4"></div><div class="st-seg" id="ss5"></div><div class="st-seg" id="ss6"></div></div>
+        <div class="st-lbl" id="st-lbl">Enter a password above to see its strength</div>
+        <div class="st-bdg" id="st-bdg"></div>
+      </div>
+    </div>
+  </div>
+</div><!-- /lyr-cr -->
+
+
+<!-- ══════════════════════ CLOUD DATA STORAGE ══════════════════════ -->
+<div id="lyr-cv" class="layer">
+  <div class="cv-bar">
+    <div class="cv-bar-l">
+      <button class="cv-back" onclick="closeCV()">← Password Cracker (Demo)</button>
+      <div class="cv-logo"><div class="cv-logo-ico">☁️</div>Cloud Data Storage</div>
+    </div>
+    <div class="cv-bar-r" id="cv-bar-r"></div>
+  </div>
+
+  <!-- Login — FIXED: split-screen professional layout -->
+  <div id="cvp-login" class="layer active">
+    <div class="cv-split">
+      <div class="cv-split-left">
+        <div class="cv-split-brand">
+          <div class="cv-big-ico">☁️</div>
+          <h2>Cloud Data Storage</h2>
+          <p>Store, manage, and access your files from anywhere. Secure and fast.</p>
+          <div class="cv-features">
+            <div class="cv-feat"><span>🔒</span><span>Secure storage with authentication</span></div>
+            <div class="cv-feat"><span>📁</span><span>Upload and organize any file type</span></div>
+            <div class="cv-feat"><span>⬇️</span><span>Download files anytime</span></div>
+            <div class="cv-feat"><span>🔬</span><span>Used as attack target for security demos</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="cv-split-right">
+        <div class="cv-acard">
+          <div class="alg">☁️</div>
+          <h2 class="cv-ah">Welcome back</h2>
+          <p class="cv-as">Sign in to your Cloud Data Storage account</p>
+          <div class="cv-err" id="cv-lerr"></div>
+          <div class="cv-f"><label>Username</label><input class="cv-fi" id="cv-lu" placeholder="your username" autocomplete="off" onkeydown="if(event.key==='Enter')cvLogin()"/></div>
+          <div class="cv-f"><label>Password</label><input class="cv-fi" id="cv-lp" type="password" placeholder="your password" onkeydown="if(event.key==='Enter')cvLogin()"/></div>
+          <button class="cv-btn" onclick="cvLogin()">Sign In →</button>
+          <div class="cv-sw">No account? <a onclick="cvPage('cvp-reg')">Create one free</a></div>
+          <div class="cv-hint">
+            <strong>Demo accounts:</strong> alice/password123 · bob/qwerty · admin/admin
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register — FIXED: same split-screen layout -->
+  <div id="cvp-reg" class="layer">
+    <div class="cv-split">
+      <div class="cv-split-left">
+        <div class="cv-split-brand">
+          <div class="cv-big-ico">☁️</div>
+          <h2>Join Cloud Data Storage</h2>
+          <p>Create your free account and start storing files securely today.</p>
+          <div class="cv-features">
+            <div class="cv-feat"><span>🆓</span><span>Completely free demo account</span></div>
+            <div class="cv-feat"><span>⚡</span><span>Instant access after registration</span></div>
+            <div class="cv-feat"><span>🧪</span><span>Use your account as an attack target to learn security</span></div>
+            <div class="cv-feat"><span>🔐</span><span>See how your password holds up against attacks</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="cv-split-right">
+        <div class="cv-acard">
+          <div class="alg">☁️</div>
+          <h2 class="cv-ah">Create account</h2>
+          <p class="cv-as">Join Cloud Data Storage — store your files securely</p>
+          <div class="cv-err" id="cv-rerr"></div>
+          <div class="cv-ok"  id="cv-rok"></div>
+          <div class="cv-f"><label>Username</label><input class="cv-fi" id="cv-ru" placeholder="choose a username" autocomplete="off"/></div>
+          <div class="cv-f"><label>Password</label><input class="cv-fi" id="cv-rp" type="password" placeholder="choose a password"/></div>
+          <div class="cv-f"><label>Confirm Password</label><input class="cv-fi" id="cv-rp2" type="password" placeholder="repeat your password"/></div>
+          <button class="cv-btn" onclick="cvReg()">Create Account →</button>
+          <div class="cv-sw">Already have an account? <a onclick="cvPage('cvp-login')">Sign in</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="cvp-dash" class="layer">
+    <div class="cv-dash">
+      <div class="cv-dh">
+        <div><h1 id="cv-greet">My Files</h1><p>Upload, download, and manage your cloud files</p></div>
+        <button class="cv-upbtn" onclick="openMod()">＋ Upload File</button>
+      </div>
+      <div class="cv-stats">
+        <div class="cv-stat blue-stat"><div class="cv-sv" id="cv-sf">0</div><div class="cv-sl">Files Stored</div></div>
+        <div class="cv-stat purple-stat"><div class="cv-sv" id="cv-ss">0 KB</div><div class="cv-sl">Total Size</div></div>
+        <div class="cv-stat green-stat"><div class="cv-sv green-val">∞</div><div class="cv-sl">Storage Limit</div></div>
+      </div>
+      <div class="cv-fc">
+        <div class="cv-fch"><h2>📁 My Files</h2><span class="cv-fc-count" id="cv-fc-count"></span></div>
+        <div id="cv-fb"></div>
+      </div>
+    </div>
+  </div>
+</div><!-- /lyr-cv -->
+
+<!-- Upload Modal -->
+<div class="mod-ov" id="mod-up">
+  <div class="mod-card">
+    <h2>Upload File</h2>
+    <p>Add a file to your Cloud Data Storage account</p>
+    <div class="dz" id="drop-zone" onclick="document.getElementById('fi').click()">
+      <div class="dz-i" id="dz-icon">📂</div>
+      <p id="dz-text">Click to choose a file, or <strong>drag & drop</strong></p>
+    </div>
+    <input type="file" id="fi" style="display:none" onchange="filePick(this)"/>
+    <input class="mod-fn" id="cv-fn" placeholder="File name (auto-filled on selection)"/>
+    <div class="mod-btns">
+      <button class="btn-c" onclick="closeMod()">Cancel</button>
+      <button class="btn-u" onclick="doUpload()" id="upload-submit-btn">Upload File</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* app.js — Password Cracker (Demo) Frontend
+   Uses relative API URLs — works with both Node.js and Python backends
+   since the backend serves this frontend on the same origin. */
+
+const API = 'http://localhost:3000'; // ← change this to your backend URL
+
+// ══════════════════════════════════════════
+//  LAYER / NAV
+// ══════════════════════════════════════════
+const CRP = ['home','dict','brute','sqli','lessons'];
+
+function crGo(id) {
+  CRP.forEach(p => {
+    document.getElementById('crp-' + p).classList.toggle('active', p === id);
+    const b = document.getElementById('nb-' + p);
+    if (b) b.classList.toggle('active', p === id);
+  });
+  window.scrollTo(0, 0);
+  if (id === 'dict') loadTargets();
+}
+
+function openCV() {
+  document.getElementById('lyr-cr').classList.remove('active');
+  document.getElementById('lyr-cv').classList.add('active');
+  checkSession();
+}
+
+function closeCV() {
+  document.getElementById('lyr-cv').classList.remove('active');
+  document.getElementById('lyr-cr').classList.add('active');
+}
+
+const CVP = ['cvp-login','cvp-reg','cvp-dash'];
+function cvPage(id) {
+  CVP.forEach(p => document.getElementById(p).classList.toggle('active', p === id));
+}
+
+// ══════════════════════════════════════════
+//  SESSION CHECK
+// ══════════════════════════════════════════
+async function checkSession() {
+  try {
+    const res = await fetch(`${API}/api/me`, { credentials: 'include' });
+    const data = await res.json();
+    if (data.loggedIn) {
+      CV_USER = { id: data.id, username: data.username };
+      updateBar();
+      cvDash();
+    } else {
+      updateBar();
+      cvPage('cvp-login');
+    }
+  } catch {
+    updateBar();
+    cvPage('cvp-login');
+  }
+}
+
+// ══════════════════════════════════════════
+//  CLOUD DATA STORAGE AUTH
+// ══════════════════════════════════════════
+let CV_USER = null;
+
+function updateBar() {
+  const el = document.getElementById('cv-bar-r');
+  if (CV_USER) {
+    el.innerHTML = `
+      <div class="cv-chip">👤 ${CV_USER.username}</div>
+      <button class="cv-so" onclick="cvLogout()">Sign Out</button>
+    `;
+  } else {
+    el.innerHTML = '';
+  }
+}
+
+async function cvLogin() {
+  const username = document.getElementById('cv-lu').value.trim();
+  const password = document.getElementById('cv-lp').value;
+  const errEl = document.getElementById('cv-lerr');
+  errEl.style.display = 'none';
+
+  if (!username || !password) {
+    showCvErr(errEl, 'Please enter username and password.'); return;
+  }
+
+  const btn = document.querySelector('#cvp-login .cv-btn');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+
+  try {
+    const res = await fetch(`${API}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      CV_USER = { id: data.id, username: data.username };
+      updateBar();
+      cvDash();
+      // Refresh targets in case user just registered then logged in
+      loadTargets();
+    } else {
+      showCvErr(errEl, data.error || 'Login failed');
+    }
+  } catch {
+    showCvErr(errEl, 'Cannot connect to server. Is the backend running?');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Sign In →';
+  }
+}
+
+async function cvReg() {
+  const username = document.getElementById('cv-ru').value.trim();
+  const password = document.getElementById('cv-rp').value;
+  const password2 = document.getElementById('cv-rp2').value;
+  const errEl = document.getElementById('cv-rerr');
+  const okEl  = document.getElementById('cv-rok');
+  errEl.style.display = 'none'; okEl.style.display = 'none';
+
+  if (!username || !password) { showCvErr(errEl, 'Please fill in all fields.'); return; }
+  if (username.length < 3)    { showCvErr(errEl, 'Username must be at least 3 characters.'); return; }
+  if (password !== password2) { showCvErr(errEl, 'Passwords do not match.'); return; }
+
+  const btn = document.querySelector('#cvp-reg .cv-btn');
+  btn.disabled = true; btn.textContent = 'Creating…';
+
+  try {
+    const res = await fetch(`${API}/api/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      okEl.textContent = `✓ Account "${username}" created! Signing you in…`;
+      okEl.style.display = 'block';
+      CV_USER = { id: data.id, username: data.username };
+      updateBar();
+      // Reload targets to show the new user
+      await loadTargets();
+      setTimeout(() => cvDash(), 1000);
+    } else {
+      showCvErr(errEl, data.error || 'Registration failed');
+    }
+  } catch {
+    showCvErr(errEl, 'Cannot connect to server. Is the backend running?');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Create Account →';
+  }
+}
+
+async function cvLogout() {
+  try {
+    await fetch(`${API}/api/logout`, { method: 'POST', credentials: 'include' });
+  } catch {}
+  CV_USER = null;
+  updateBar();
+  cvPage('cvp-login');
+  document.getElementById('cv-lu').value = '';
+  document.getElementById('cv-lp').value = '';
+}
+
+function showCvErr(el, msg) {
+  el.textContent = msg; el.style.display = 'block';
+}
+
+// ══════════════════════════════════════════
+//  CLOUD DASHBOARD
+// ══════════════════════════════════════════
+const FICONS = { pdf:'📄', zip:'🗜️', xlsx:'📊', txt:'📝', jpg:'🖼️', png:'🖼️', mp4:'🎬', doc:'📝', docx:'📝', csv:'📊', ppt:'📑', pptx:'📑', mp3:'🎵' };
+
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(1) + ' MB';
+}
+
+async function cvDash() {
+  cvPage('cvp-dash');
+  document.getElementById('cv-greet').textContent = `👋 ${CV_USER.username}'s Storage`;
+  await renderFiles();
+}
+
+async function renderFiles() {
+  try {
+    const res = await fetch(`${API}/api/files`, { credentials: 'include' });
+    if (!res.ok) return;
+    const files = await res.json();
+
+    document.getElementById('cv-sf').textContent = files.length;
+    document.getElementById('cv-ss').textContent = fmtSize(files.reduce((s, f) => s + f.file_size, 0));
+    document.getElementById('cv-fc-count').textContent = `${files.length} file${files.length !== 1 ? 's' : ''}`;
+
+    const body = document.getElementById('cv-fb');
+    if (!files.length) {
+      body.innerHTML = `<div class="cv-empty"><div class="cv-ei">📭</div><p>No files yet — click "Upload File" to add your first file.</p></div>`;
+      return;
+    }
+    body.innerHTML = `<table class="cv-tbl">
+      <thead><tr><th>File Name</th><th>Size</th><th>Uploaded</th><th>Actions</th></tr></thead>
+      <tbody>${files.map(f => `<tr>
+        <td>${FICONS[f.file_ext] || '📁'} <span class="cv-fn">${f.original_name}</span></td>
+        <td><span class="cv-fs">${fmtSize(f.file_size)}</span></td>
+        <td><span class="cv-fd">${f.uploaded_at}</span></td>
+        <td><div class="cv-acts">
+          <button class="cv-act dl" onclick="dlFile(${f.id}, '${f.original_name.replace(/'/g,"\\'")}')">↓ Download</button>
+          <button class="cv-act del" onclick="delFile(${f.id})">🗑 Delete</button>
+        </div></td></tr>`).join('')}
+      </tbody></table>`;
+  } catch {
+    document.getElementById('cv-fb').innerHTML = '<div class="cv-empty"><p>Could not load files. Is the backend running?</p></div>';
+  }
+}
+
+async function dlFile(id, name) {
+  try {
+    const res = await fetch(`${API}/api/files/${id}/download`, { credentials: 'include' });
+    if (!res.ok) { showToast('⚠ Download failed'); return; }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('✓ Downloaded ' + name);
+  } catch { showToast('⚠ Download error'); }
+}
+
+async function delFile(id) {
+  try {
+    const res = await fetch(`${API}/api/files/${id}`, { method: 'DELETE', credentials: 'include' });
+    if (res.ok) { await renderFiles(); showToast('🗑 File deleted'); }
+  } catch { showToast('⚠ Could not delete file'); }
+}
+
+// Upload modal
+let selectedFile = null;
+function openMod() {
+  document.getElementById('mod-up').classList.add('open');
+  document.getElementById('cv-fn').value = '';
+  document.getElementById('fi').value = '';
+  document.getElementById('dz-icon').textContent = '📂';
+  document.getElementById('dz-text').innerHTML = 'Click to choose a file, or <strong>drag & drop</strong>';
+  selectedFile = null;
+}
+function closeMod() { document.getElementById('mod-up').classList.remove('open'); }
+
+function filePick(input) {
+  if (input.files[0]) {
+    selectedFile = input.files[0];
+    document.getElementById('cv-fn').value = input.files[0].name;
+    document.getElementById('dz-icon').textContent = '✅';
+    document.getElementById('dz-text').innerHTML = `<strong>${input.files[0].name}</strong> selected`;
+    document.getElementById('drop-zone').classList.add('active');
+  }
+}
+
+// Drag and drop
+const dropZone = document.getElementById('drop-zone');
+if (dropZone) {
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('active'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('active'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    const f = e.dataTransfer.files[0];
+    if (f) {
+      selectedFile = f;
+      document.getElementById('cv-fn').value = f.name;
+      document.getElementById('dz-icon').textContent = '✅';
+      document.getElementById('dz-text').innerHTML = `<strong>${f.name}</strong> ready to upload`;
+    }
+  });
+}
+
+async function doUpload() {
+  const name = document.getElementById('cv-fn').value.trim();
+  if (!name) { showToast('⚠ Enter a file name'); return; }
+
+  const btn = document.getElementById('upload-submit-btn');
+  btn.disabled = true; btn.textContent = 'Uploading…';
+
+  const formData = new FormData();
+  if (selectedFile) {
+    formData.append('file', selectedFile, name);
+  } else {
+    // Create a dummy file if none selected
+    const dummy = new Blob([`Demo file: ${name}\nUploaded at ${new Date().toISOString()}`], { type: 'text/plain' });
+    formData.append('file', dummy, name);
+  }
+
+  try {
+    const res = await fetch(`${API}/api/files/upload`, {
+      method: 'POST', credentials: 'include', body: formData
+    });
+    if (res.ok) {
+      closeMod();
+      await renderFiles();
+      showToast('☁️ Uploaded ' + name);
+    } else {
+      const d = await res.json();
+      showToast('⚠ ' + (d.error || 'Upload failed'));
+    }
+  } catch {
+    showToast('⚠ Cannot connect to server');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Upload File';
+  }
+}
+
+// ══════════════════════════════════════════
+//  DICTIONARY ATTACK
+// ══════════════════════════════════════════
+const DICT = [
+  '123456','password','admin','letmein','qwerty','abc123','monkey','dragon',
+  'master','sunshine','princess','football','shadow','superman','michael',
+  'admin123','123456789','welcome','login','pass','test','guest','root',
+  'password1','iloveyou','trustno1','batman','passw0rd','hello','qwerty123'
+];
+
+let D_TGT = null, D_RUN = false, D_TMR = null;
+let allUsers = [];
+
+async function loadTargets() {
+  try {
+    const res = await fetch(`${API}/api/attack/users`);
+    allUsers = await res.json();
+    buildTargets();
+  } catch {
+    document.getElementById('d-tgts').innerHTML = '<div class="loading-targets">⚠ Cannot load accounts — is the backend running?</div>';
+  }
+}
+
+function buildTargets() {
+  const el = document.getElementById('d-tgts');
+  if (!el) return;
+  el.innerHTML = '';
+
+  // Seed users
+  const seedNames = ['alice','bob','charlie','diana','admin'];
+  allUsers.forEach((u, i) => {
+    const isNew = !seedNames.includes(u.username);
+    const d = document.createElement('div');
+    d.className = 'tgt-item' + (i === 0 ? ' sel' : '') + (isNew ? ' new-user' : '');
+    d.innerHTML = `
+      <div>
+        <div class="tgt-name">
+          👤 ${u.username}
+          ${isNew ? '<span class="tgt-badge-new">YOUR ACCOUNT</span>' : ''}
+        </div>
+        <div class="tgt-meta">ID #${u.id} · registered ${u.created_at}</div>
+      </div>
+      <span class="tgt-pill">SELECT</span>
+    `;
+    d.onclick = () => {
+      document.querySelectorAll('.tgt-item').forEach(x => x.classList.remove('sel'));
+      d.classList.add('sel'); D_TGT = u;
+      clog('d-con'); cadd('d-con', `[INFO] Target → ${u.username} (ID #${u.id})`, 'cl-c');
+    };
+    el.appendChild(d);
+    if (i === 0) D_TGT = u;
+  });
+}
+
+function clog(id) { const e = document.getElementById(id); if (e) e.innerHTML = ''; }
+function cadd(id, txt, cls) {
+  const b = document.getElementById(id); if (!b) return;
+  const l = document.createElement('div');
+  l.innerHTML = `<span class="${cls || ''}">${txt}</span>`;
+  b.appendChild(l); b.scrollTop = b.scrollHeight;
+}
+function setP(fi, li, pi, pct, lbl) {
+  const pf = document.getElementById(fi); if (pf) pf.style.width = pct + '%';
+  const pp = document.getElementById(pi); if (pp) pp.textContent = Math.round(pct) + '%';
+  const pl = document.getElementById(li); if (pl && lbl) pl.textContent = lbl;
+}
+
+async function runDict() {
+  if (D_RUN) return;
+  if (!D_TGT) { showToast('⚠ Select a target account first'); return; }
+
+  D_RUN = true; clearTimeout(D_TMR);
+  document.getElementById('d-res').style.display = 'none';
+  document.getElementById('d-les').style.display = 'none';
+  const btn = document.getElementById('d-btn');
+  btn.disabled = true; btn.textContent = '⏳ Attack Running…'; btn.classList.add('running');
+  setP('d-pf','d-pl','d-pp', 0, 'Initializing…');
+  clog('d-con');
+
+  cadd('d-con', '╔══════════════════════════════════════╗', 'cl-d');
+  cadd('d-con', `║  TARGET  : ${D_TGT.username}@cloudstorage.demo`, 'cl-c');
+  cadd('d-con', `║  ATTACK  : Dictionary (${DICT.length} entries)`, 'cl-c');
+  cadd('d-con', '╚══════════════════════════════════════╝', 'cl-d');
+  cadd('d-con', '[*] Initializing attack sequence…', 'cl-g');
+
+  let i = 0;
+  function nxt() {
+    if (i >= DICT.length) {
+      // Not found in local dict — ask server (handles non-standard passwords)
+      checkViaServer();
+      return;
+    }
+    const pw = DICT[i];
+    const pct = ((i + 1) / DICT.length) * 100;
+    setP('d-pf','d-pl','d-pp', pct, `Attempt ${i+1} / ${DICT.length}`);
+    cadd('d-con', `  [${String(i+1).padStart(3,'0')}]  ${pw.padEnd(16)}  ✗`, 'cl-d');
+    i++;
+    D_TMR = setTimeout(nxt, 55);
+  }
+
+  async function checkViaServer() {
+    cadd('d-con', '[*] Querying server for result…', 'cl-g');
+    try {
+      const res = await fetch(`${API}/api/attack/dictionary`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetUsername: D_TGT.username, wordlist: DICT })
+      });
+      const data = await res.json();
+      if (data.success) {
+        cadd('d-con', `  [HIT]  ${data.crackedPassword.padEnd(16)}  ✓ MATCH ◀`, 'cl-y');
+        setTimeout(() => {
+          cadd('d-con', '', '');
+          cadd('d-con', '  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓', 'cl-y');
+          cadd('d-con', `  PASSWORD CRACKED : "${data.crackedPassword}"`, 'cl-y');
+          cadd('d-con', `  ACCESS GRANTED   → ${D_TGT.username}`, 'cl-g');
+          cadd('d-con', '  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓', 'cl-y');
+          setP('d-pf','d-pl','d-pp', 100, 'Complete');
+          dFin(true, data.crackedPassword);
+        }, 400);
+      } else {
+        cadd('d-con', '──────────────────────────────────────', 'cl-d');
+        cadd('d-con', '[✗] Password not found in dictionary wordlist', 'cl-r');
+        cadd('d-con', '[i] This account uses a password NOT in common wordlists — good!', 'cl-g');
+        setP('d-pf','d-pl','d-pp', 100, 'Complete');
+        dFin(false, null);
+      }
+    } catch {
+      cadd('d-con', '[✗] Server error during attack', 'cl-r');
+      dFin(false, null);
+    }
+  }
+
+  setTimeout(nxt, 600);
+}
+
+function dFin(ok, pw) {
+  D_RUN = false;
+  const btn = document.getElementById('d-btn');
+  btn.disabled = false; btn.textContent = '▶ Launch Dictionary Attack'; btn.classList.remove('running');
+  const r = document.getElementById('d-res');
+  r.className = 'res-box ' + (ok ? 'rok' : 'rfail');
+  r.textContent = ok
+    ? `✓ Password cracked: "${pw}" — account "${D_TGT.username}" is compromised`
+    : `✗ Password not in wordlist — this account uses a stronger password`;
+  r.style.display = 'block';
+  document.getElementById('d-les').style.display = 'block';
+}
+
+// ══════════════════════════════════════════
+//  BRUTE FORCE (client-side simulation)
+// ══════════════════════════════════════════
+const CS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+let B_RUN = false, B_TMR = null;
+
+function* gCombos(max) {
+  for (let len = 1; len <= max; len++) {
+    const idx = Array(len).fill(0);
+    while (true) {
+      yield idx.map(i => CS[i]).join('');
+      let pos = len - 1;
+      while (pos >= 0 && idx[pos] === CS.length - 1) { idx[pos] = 0; pos--; }
+      if (pos < 0) break;
+      idx[pos]++;
+    }
+  }
+}
+
+function runBrute() {
+  if (B_RUN) return;
+  const raw = (document.getElementById('b-tgt').value || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4);
+  if (!raw) { showToast('⚠ Enter a target password'); return; }
+
+  B_RUN = true; clearTimeout(B_TMR);
+  document.getElementById('b-res').style.display = 'none';
+  document.getElementById('b-les').style.display = 'none';
+  const btn = document.getElementById('b-btn');
+  btn.disabled = true; btn.textContent = '⏳ Enumerating…'; btn.classList.add('running');
+  setP('b-pf','b-pl','b-pp', 0, 'Starting…'); clog('b-con');
+
+  const total = CS.length + CS.length**2 + CS.length**3 + CS.length**4;
+  cadd('b-con', '╔══════════════════════════════════════╗', 'cl-d');
+  cadd('b-con', `║  TARGET  : "${raw}" (${raw.length} char${raw.length > 1 ? 's' : ''})`, 'cl-c');
+  cadd('b-con', `║  CHARSET : a–z + 0–9  (${CS.length} chars)`, 'cl-c');
+  cadd('b-con', `║  SPACE   : ${total.toLocaleString()} combinations`, 'cl-c');
+  cadd('b-con', '╚══════════════════════════════════════╝', 'cl-d');
+  cadd('b-con', '[*] Beginning enumeration…', 'cl-g');
+
+  const gen = gCombos(4); let cnt = 0;
+  function tick() {
+    for (let b = 0; b < 120; b++) {
+      const { value, done } = gen.next();
+      if (done) { cadd('b-con', '[✗] Search space exhausted', 'cl-r'); bFin(false, null, cnt); return; }
+      cnt++; const hit = value === raw;
+      if (cnt % 200 === 0 || hit) {
+        setP('b-pf','b-pl','b-pp', Math.min(99, (cnt/total)*100), `${cnt.toLocaleString()} attempts`);
+        cadd('b-con', `  [${String(cnt).padStart(7,'0')}]  ${value.padEnd(6)}  ${hit ? '◀ FOUND!' : ''}`, hit ? 'cl-y' : 'cl-d');
+      }
+      if (hit) {
+        setTimeout(() => {
+          cadd('b-con', '', '');
+          cadd('b-con', '  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓', 'cl-y');
+          cadd('b-con', `  FOUND : "${value}" in ${cnt.toLocaleString()} attempts`, 'cl-y');
+          cadd('b-con', '  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓', 'cl-y');
+          setP('b-pf','b-pl','b-pp', 100, 'Complete');
+          bFin(true, value, cnt);
+        }, 320); return;
+      }
+    }
+    B_TMR = setTimeout(tick, 16);
+  }
+  setTimeout(tick, 300);
+}
+
+function bFin(ok, pw, cnt) {
+  B_RUN = false;
+  const btn = document.getElementById('b-btn');
+  btn.disabled = false; btn.textContent = '▶ Launch Brute Force'; btn.classList.remove('running');
+  const r = document.getElementById('b-res');
+  r.className = 'res-box ' + (ok ? 'rok' : 'rfail');
+  r.textContent = ok ? `✓ Cracked: "${pw}" found in ${cnt.toLocaleString()} attempts` : `✗ Password not found in search space`;
+  r.style.display = 'block';
+  document.getElementById('b-les').style.display = 'block';
+}
+
+// ══════════════════════════════════════════
+//  SQL INJECTION
+// ══════════════════════════════════════════
+function sqSet(u, p) {
+  document.getElementById('sq-u').value = u;
+  document.getElementById('sq-p').value = p;
+  sqPrev();
+}
+
+function sqPrev() {
+  const u = document.getElementById('sq-u').value || '...';
+  const p = document.getElementById('sq-p').value || '...';
+  const inj = p.includes("'") || p.includes('OR') || p.includes('--') || u.includes("'") || u.includes('--');
+  document.getElementById('sq-qu').textContent = `'${u}'`;
+  document.getElementById('sq-qp').textContent = `'${p}'`;
+  document.getElementById('sq-qp').className = inj ? 'si' : 'sn';
+  document.getElementById('sq-qu').className = (u.includes("'") || u.includes('--')) ? 'si' : 'sn';
+}
+
+async function sqLogin() {
+  const u = document.getElementById('sq-u').value;
+  const p = document.getElementById('sq-p').value;
+  clog('sq-con');
+  document.getElementById('sq-res').style.display = 'none';
+  document.getElementById('sq-les').style.display = 'none';
+
+  cadd('sq-con', '╔══════════════════════════════════════╗', 'cl-d');
+  cadd('sq-con', `║  POST /api/login`, 'cl-c');
+  cadd('sq-con', `║  username = "${u}"`, 'cl-c');
+  cadd('sq-con', '╚══════════════════════════════════════╝', 'cl-d');
+
+  let d = 350; const s = (fn, dl) => { d += dl; setTimeout(fn, d); };
+  s(() => cadd('sq-con', '[*] Input received — no sanitisation applied…', 'cl-g'), 0);
+  s(() => cadd('sq-con', '[*] Concatenating input directly into SQL string…', 'cl-g'), 330);
+  s(() => cadd('sq-con', `[!] QUERY: SELECT * FROM users WHERE username='${u}' AND password='${p}'`,
+    (p.includes("'") || p.includes('OR') || u.includes("'") || u.includes('--')) ? 'cl-r' : 'cl-y'), 360);
+
+  s(async () => {
+    try {
+      const res = await fetch(`${API}/api/attack/sqli`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u, password: p })
+      });
+      const data = await res.json();
+      const r = document.getElementById('sq-res');
+
+      if (data.injected) {
+        cadd('sq-con', '[!] INJECTION — OR clause forces WHERE to TRUE for ALL rows!', 'cl-r');
+        setTimeout(() => {
+          cadd('sq-con', '', '');
+          cadd('sq-con', `  ▓▓▓▓ AUTH BYPASSED — logged in as: ${data.username} ▓▓▓▓`, 'cl-y');
+          r.className = 'res-box rfail';
+          r.textContent = `⚠ Authentication bypassed — logged in as ${data.username} without any valid password`;
+          r.style.display = 'block';
+          document.getElementById('sq-les').style.display = 'block';
+        }, 400);
+      } else if (data.success) {
+        cadd('sq-con', `  ✓ Legitimate login: ${data.username}`, 'cl-g');
+        r.className = 'res-box rok';
+        r.textContent = `✓ Valid credentials — logged in as "${data.username}"`;
+        r.style.display = 'block';
+        document.getElementById('sq-les').style.display = 'block';
+      } else {
+        cadd('sq-con', '  ✗ Authentication failed', 'cl-r');
+        r.className = 'res-box rfail';
+        r.textContent = '✗ Login failed — invalid credentials';
+        r.style.display = 'block';
+        document.getElementById('sq-les').style.display = 'block';
+      }
+    } catch {
+      cadd('sq-con', '[✗] Server error — is the backend running?', 'cl-r');
+    }
+  }, 380);
+}
+
+// ══════════════════════════════════════════
+//  SECURITY LESSONS
+// ══════════════════════════════════════════
+const LES = [
+  { label:'Password Hygiene', col:'#ef4444', items:[
+    { t:'Length Over Complexity', b:'A 20-character passphrase beats "P@ssw0rd!" every time. Length multiplies the search space exponentially.' },
+    { t:'Uniqueness Per Account', b:'Credential stuffing attacks reuse breached passwords everywhere. One breach should never compromise all accounts.' },
+    { t:'Password Managers',      b:'Bitwarden, 1Password, KeePass — generate random 20+ char unique passwords. You only remember one master password.' },
+  ]},
+  { label:'Hashing & Storage', col:'#3b82f6', items:[
+    { t:'Never Store Plaintext',     b:'Passwords must be one-way hashed. Even your own DBA should never see user passwords in plain text.' },
+    { t:'bcrypt / Argon2 / scrypt',  b:'Intentionally slow algorithms — each guess costs ~100ms. A fast attack becomes impossibly slow.' },
+    { t:'Unique Salts Per Password', b:'Salts prevent rainbow table attacks and ensure identical passwords produce completely different stored hashes.' },
+  ]},
+  { label:'MFA & Lockout', col:'#22c55e', items:[
+    { t:'Multi-Factor Authentication', b:'TOTP codes, hardware keys, passkeys — a stolen password alone is completely useless to any attacker.' },
+    { t:'Account Lockout',             b:'5–10 failed attempts trigger lockout. This single control kills online dictionary and brute force attacks entirely.' },
+    { t:'Exponential Back-off',        b:'1s→2s→4s→8s delays between login attempts. Automated tools grind to a halt without triggering full lockout.' },
+  ]},
+  { label:'Secure Coding', col:'#f59e0b', items:[
+    { t:'Prepared Statements', b:'Pass user input as parameters — never interpolate into SQL strings. This is the definitive SQL injection fix.' },
+    { t:'Input Validation',    b:'Whitelist expected formats. Reject anything outside the expected character set before it reaches your DB.' },
+    { t:'Defence in Depth',    b:'Prepared statements + WAF + least-privilege DB + anomaly monitoring = security that survives single control failures.' },
+  ]},
+];
+let lesAct = 0;
+function lesRender() {
+  const tabs = document.getElementById('les-tabs');
+  const grid = document.getElementById('les-grid');
+  tabs.innerHTML = '';
+  LES.forEach((t, i) => {
+    const b = document.createElement('button');
+    b.className = 'les-tab' + (i === lesAct ? ' active' : '');
+    b.textContent = t.label;
+    if (i === lesAct) { b.style.background = t.col; b.style.borderColor = t.col; b.style.color = '#fff'; }
+    b.onclick = () => { lesAct = i; lesRender(); };
+    tabs.appendChild(b);
+  });
+  const t = LES[lesAct];
+  grid.innerHTML = t.items.map((item, i) => `
+    <div class="les-card" style="--lc:${t.col}">
+      <div class="lc-n">0${i+1} / 0${t.items.length}</div>
+      <div class="lc-t">${item.t}</div>
+      <div class="lc-b">${item.b}</div>
+    </div>
+  `).join('');
+}
+lesRender();
+
+// ══════════════════════════════════════════
+//  STRENGTH METER
+// ══════════════════════════════════════════
+const SL = ['','Very Weak','Weak','Fair','Moderate','Strong','Very Strong','Excellent'];
+const SC = ['','#ef4444','#f97316','#f59e0b','#84cc16','#22c55e','#3b82f6','#6366f1'];
+function stUpd() {
+  const pw = document.getElementById('st-in').value;
+  let s = 0;
+  if (pw.length >= 8) s++; if (pw.length >= 12) s++; if (pw.length >= 16) s++;
+  if (/[A-Z]/.test(pw)) s++; if (/[a-z]/.test(pw)) s++; if (/[0-9]/.test(pw)) s++; if (/[^A-Za-z0-9]/.test(pw)) s++;
+  const c = SC[s] || '#f3f4f6';
+  for (let i = 0; i < 7; i++) document.getElementById('ss' + i).style.background = i < s ? c : '#f3f4f6';
+  const lbl = document.getElementById('st-lbl');
+  lbl.style.color = c;
+  lbl.textContent = pw ? `${SL[s] || ''} — ${pw.length} character${pw.length !== 1 ? 's' : ''}` : 'Enter a password above to see its strength';
+  const checks = [[pw.length >= 12,'12+ chars'],[/[A-Z]/.test(pw),'Uppercase'],[/[a-z]/.test(pw),'Lowercase'],[/[0-9]/.test(pw),'Digits'],[/[^A-Za-z0-9]/.test(pw),'Symbols']];
+  document.getElementById('st-bdg').innerHTML = pw ? checks.map(([ok, l]) =>
+    `<span class="st-badge" style="background:${ok?'#f0fdf4':'#fef2f2'};color:${ok?'#16a34a':'#dc2626'};border:1px solid ${ok?'#86efac':'#fecaca'}">${ok?'✓':'✗'} ${l}</span>`
+  ).join('') : '';
+}
+
+// ══════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  loadTargets();
+  checkSession();
+});
+
+</script>
+</body>
+                                                                                  </html>
